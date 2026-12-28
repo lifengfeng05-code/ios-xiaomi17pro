@@ -36,3 +36,20 @@ A phone connection is unnecessary for initial source analysis. If
 runtime confirmation becomes necessary, use read-only collection with
 the owner's authorization. Avoid collecting device identifiers, keys
 or personal data. No target hardware has been tested by this port.
+
+## Offline touch comparison
+
+With a local MiCode kernel_devicetree checkout, run
+
+```sh
+python3 -B workbench/pandora_touch_audit.py /path/to/qcom/pandora-sm8850-touch.dtsi
+python3 -B workbench/test_pandora_touch_audit.py
+```
+
+The audit compares the seven GPIO numbers in the Pro Max Synaptics
+driver with the primary Pandora overlay. It exits with status 1 for
+a mismatch and 2 for missing or unreadable input. A match does not
+establish clock setup, power sequencing, controller identity, or
+working touch. The driver reads coordinate limits from the controller
+and has a Pro Max fallback if that read is invalid. Pandora's fallback
+has not been verified, so the Pandora touch feature remains disabled.
