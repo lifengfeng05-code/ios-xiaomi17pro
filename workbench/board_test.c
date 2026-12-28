@@ -235,7 +235,7 @@ table(void)
 		CHECK(!(b->features & HAKIOS_HAS_DISPLAY_SCAN) || (b->display.intf != 0 && b->clocks.dispcc != 0 &&
 		    !b->backlight.video_mode), "%s: display-scan without an interface, or on a video panel", b->name);
 		CHECK(!(b->features & HAKIOS_HAS_BUTTONS_PMIC) || (b->spmi.core != 0 && b->spmi.cnfg != 0 && b->spmi.observer != 0 &&
-		    b->buttons.pon != 0 && b->buttons.volume_up != 0), "%s: buttons-pmic without spmi { } or buttons { }", b->name);
+		    b->buttons.pon != 0 && (b->buttons.volume_up != 0 || b->buttons.volume_up_tlmm != 0)), "%s: buttons-pmic without spmi { } or buttons { }", b->name);
 		CHECK(b->rtc.peripheral == 0 || b->spmi.core != 0, "%s: rtc { } without spmi { }", b->name);
 		CHECK(!(b->features & (HAKIOS_HAS_TORCH_PM8350C | HAKIOS_HAS_CAMERA_SM7325)) || (b->spmi.core != 0 &&
 		    b->spmi.channels != 0), "%s: a driver that writes to a PMIC without the arbiter's channels", b->name);
@@ -320,6 +320,21 @@ table(void)
 	}
 }
 
+/* The Pandora package must select its own row without enabling unverified parts. */
+static void
+pandora(void)
+{
+	board = "pandora";
+	const struct hakios_board *b = hakios_board();
+	if (b == NULL || strcmp(b->name, "pandora") != 0 ||
+	    strcmp(b->soc, "sm8850") != 0 || b->features != 0 ||
+	    b->backlight.type != HAKIOS_BACKLIGHT_SOFT ||
+	    b->backlight.dsi != 0 || b->pins.tlmm != 0x0f100000) {
+		printf("Pandora board table mismatch\n");
+		failures++;
+	}
+}
+
 /* a loader that named no board, and one whose name only begins like a board's */
 static void
 unnamed(void)
@@ -341,7 +356,7 @@ main(int argc, char **argv)
 {
 	static const struct { const char *name; void (*run)(void); } scenarios[] = {
 		{ "known_phone", known_phone }, { "every_feature_said", every_feature_said }, { "features_cut_short", features_cut_short }, { "gpu_a642", gpu_a642 }, { "gpu_a642l", gpu_a642l },
-		{ "emulator", emulator }, { "unknown", unknown }, { "unnamed", unnamed }, { "almost_named", almost_named }, { "table", table },
+		{ "pandora", pandora }, { "emulator", emulator }, { "unknown", unknown }, { "unnamed", unnamed }, { "almost_named", almost_named }, { "table", table },
 	};
 
 	if (argc < 2) {

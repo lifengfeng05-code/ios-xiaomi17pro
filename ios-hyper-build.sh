@@ -23,6 +23,13 @@
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ -f "$REPO/ios-hyper.conf" ] && { set -a; . "$REPO/ios-hyper.conf"; set +a; }
+# The full pipeline below still contains Pro Max-specific UEFI, firmware and
+# boot settings. Never silently build those for another board.
+TARGET_BOARD=${TARGET_BOARD:-popsicle}
+if [ "$TARGET_BOARD" != popsicle ]; then
+    echo "ios-hyper-build: $TARGET_BOARD has no complete build profile; see Documentation/pandora-hardware-references.md" >&2
+    exit 2
+fi
 WORK=${WORK:-$REPO/build/ios-hyper}
 export IOS=${IOS:-$WORK/ios27}
 export OBJ=${OBJ:-$IOS/obj}

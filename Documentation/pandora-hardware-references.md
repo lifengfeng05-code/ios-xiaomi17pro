@@ -74,3 +74,18 @@ a candidate only. Confirm the selected panel, byte encoding, clocks and
 brightness range before changing the board profile. A touch coordinate
 limit alone cannot establish the display mode or brightness settings.
 No Pandora panel DTS has been validated by this project yet.
+
+## Full build status
+
+The upstream full build still targets Pro Max (Popsicle). Its UEFI,
+firmware, boot arguments and iOS 27.0 build checks are specific to that
+target. Setting TARGET_BOARD=pandora currently stops the full build
+before it creates build directories. The Pandora kernel board row is
+available for host-side testing, but no Pandora UEFI or boot image is
+produced by this pipeline.
+
+To test the generated kernel board row, generate headers with
+`tools/gen_headers.py` and run the `pandora` scenario of
+`workbench/board_test.c` using the host test flags in
+`workbench/run.sh`. The test checks the selected board, disabled
+features, software backlight and inherited TLMM address.
