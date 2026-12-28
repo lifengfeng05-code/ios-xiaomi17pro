@@ -95,6 +95,9 @@ def main():
     peach = p.peach()
     wifi = ['amss20.bin', 'aux_ucode20.elf', 'bd_p2.elf', 'bdwlan.elf', 'phy_ucode20.elf', 'qdss_trace_config_v2.cfg',
             'regdb_xiaomi.bin']
+    # Pandora's board data is optional for the Pro Max baseline.
+    if os.path.isfile(os.path.join(peach, 'bd_q200.elf')):
+        wifi.append('bd_q200.elf')
     wlan_mac = p.find('wlan_mac.bin', under=('mnt/vendor/persist',))
 
     # --- the small image's firmware

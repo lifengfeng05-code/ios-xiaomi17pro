@@ -1789,6 +1789,11 @@ peach_file(const char *name, uint64_t *size)
 			say("firmware %s is fw/%s\n", name, board_name);
 			return hakios_nw_fw_file("fw", board_name, size, NULL);
 		}
+		/* Pandora has a q200 board file. Select it only when explicitly requested. */
+		if (PE_parse_boot_argn("peach_q200", &old, sizeof(old)) && old != 0) {
+			say("firmware %s is fw/bd_q200.elf\n", name);
+			return hakios_nw_fw_file("fw", "bd_q200.elf", size, NULL);
+		}
 		/* Android's own IPC log of this phone: "peach/bd_p2.elf, size: 125288"; peach_bdwlan=1: fw/bdwlan.elf */
 		if (PE_parse_boot_argn("peach_bdwlan", &old, sizeof(old)) && old != 0) {
 			say("firmware %s is fw/bdwlan.elf\n", name);

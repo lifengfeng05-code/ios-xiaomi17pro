@@ -104,6 +104,8 @@ fi
 echo "== a serial engine's clocks out of Linux's clock driver (tools/qupclocks.py)"
 outdated qupclocks_test || { python3 "$HERE/qupclocks_test.py" 2>&1 | tail -3 || failed=1; }
 
+run peach_board_test -I"$HERE/../drivers/board" "$HERE/peach_board_test.c"
+
 echo "== a phone's identity (tools/identity.py)"
 outdated identity_test || { python3 "$HERE/identity_test.py" 2>&1 | tail -3 || failed=1; }
 

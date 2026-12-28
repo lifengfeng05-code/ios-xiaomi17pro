@@ -146,3 +146,16 @@ python3 -B workbench/pandora_fdt_summary.py /path/to/pandora.dtb \
   --panel qcom,mdss_dsi_q200_42_02_0a_mp_prim_dsc_cmd
 python3 -B workbench/test_pandora_fdt_summary.py
 ```
+
+
+## Wi-Fi board data
+
+The connected Pandora's Peach firmware directory contains
+`bd_q200.elf` as well as other board files. Presence alone does not
+prove which file Android selects. The firmware arrangement script now
+includes `bd_q200.elf` when present. The optional `peach_q200=1`
+argument selects it for the nw firmware path, and `nw_pk_bd=2`
+selects it for the pk path. Existing defaults remain unchanged.
+The Pandora Wi-Fi feature is still disabled. Confirm the selected
+board data and calibration requirements before attempting radio use.
+The locally collected firmware is not in this repository.

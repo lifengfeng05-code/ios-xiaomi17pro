@@ -55,6 +55,7 @@ static int pk_power_save = 1;
 #include "PeachStation.h"
 #include "PeachRsn.h"
 #include "PeachNet.h"
+#include "peach_board.h"
 
 bool hakios_nw_bootarg(const char *name, void *value, int size);
 extern void loader_log_line(const char *line);
@@ -319,7 +320,7 @@ wifi_barrier(void *c)
 
 /* ---- firmware files: fw/ (the image's, or the root's /fw and /hakios/fw) ---- */
 
-static int pk_bd_mode = -1;             /* -1=boot-arg nw_pk_bd, 0=bd_p2.elf, 1=bdwlan.elf */
+static int pk_bd_mode = -1;             /* -1=boot arg, 0=bd_p2.elf, 1=bdwlan.elf, 2=bd_q200.elf */
 static const char *pk_bd_active = "bd_p2.elf";
 static uint32_t pk_want_restart;
 static uint32_t pk_want_scan;
@@ -330,14 +331,15 @@ pk_file(const char *name, uint64_t *size)
 {
 	const char *base = strrchr(name, '/') ? strrchr(name, '/') + 1 : name;
 
-	/* the Ultra's board file is bd_p1.elf; this phone's (Android's own choice, its IPC log) bd_p2.elf. nw_pk_bd=1: bdwlan.elf */
+	/* Board data is selected explicitly with nw_pk_bd: 0=p2, 1=bdwlan, 2=q200. */
 	if (strcmp(base, "bd_p1.elf") == 0) {
 		int bd = __atomic_load_n(&pk_bd_mode, __ATOMIC_ACQUIRE);
 
 		if (bd < 0) {
-			bd = pk_arg("nw_pk_bd", 0) == 1 ? 1 : 0;
+			unsigned requested = pk_arg("nw_pk_bd", 0);
+			bd = requested <= 2 ? (int)requested : 0;
 		}
-		base = bd == 1 ? "bdwlan.elf" : "bd_p2.elf";
+		base = peach_board_file((unsigned)bd);
 		pk_bd_active = base;
 	}
 	return hakios_nw_fw_file("fw", base, size, NULL);
@@ -3476,11 +3478,12 @@ static int
 sysctl_hakios_wifi_bd(struct sysctl_oid *oidp, __unused void *arg1, __unused int arg2, struct sysctl_req *req)
 {
 	int cur = __atomic_load_n(&pk_bd_mode, __ATOMIC_ACQUIRE);
-	int val = cur >= 0 ? cur : (pk_arg("nw_pk_bd", 0) == 1 ? 1 : 0);
+	unsigned requested = pk_arg("nw_pk_bd", 0);
+	int val = cur >= 0 ? cur : (requested <= 2 ? (int)requested : 0);
 	int error = sysctl_handle_int(oidp, &val, 0, req);
 
 	if (error == 0 && req->newptr != USER_ADDR_NULL) {
-		if (val != 0 && val != 1) {
+		if (!peach_board_mode_valid(val)) {
 			return EINVAL;
 		}
 		__atomic_store_n(&pk_bd_mode, val, __ATOMIC_RELEASE);
@@ -3494,7 +3497,7 @@ sysctl_hakios_wifi_bd(struct sysctl_oid *oidp, __unused void *arg1, __unused int
 	return error;
 }
 SYSCTL_PROC(_hw, OID_AUTO, hakios_wifi_bd, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED,
-    0, 0, sysctl_hakios_wifi_bd, "I", "Peach board data file (0=bd_p2.elf, 1=bdwlan.elf; triggers cold reload)");
+    0, 0, sysctl_hakios_wifi_bd, "I", "Peach board data file (0=bd_p2.elf, 1=bdwlan.elf, 2=bd_q200.elf; triggers cold reload)");
 
 static int
 sysctl_hakios_wifi_chains(struct sysctl_oid *oidp, __unused void *arg1, __unused int arg2, struct sysctl_req *req)
