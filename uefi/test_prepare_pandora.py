@@ -62,6 +62,18 @@ class StageTests(unittest.TestCase):
         report = json.loads((self.output / "memory-preflight.json").read_text())
         self.assertFalse(report["ready_for_boot"])
         self.assertTrue(report["unresolved_dtb_reservations"])
+        display = json.loads((self.output / "display-preflight.json").read_text())
+        self.assertEqual(display["mode"], "dsi_cmd_mode")
+        self.assertFalse(display["stride_verified"])
+
+    def test_display_geometry_mismatch_rejected(self):
+        path = self.inputs / "profile.json"
+        profile = json.loads(path.read_text())
+        profile["framebuffer_width"] = 1200
+        path.write_text(json.dumps(profile))
+        with self.assertRaisesRegex(ValueError, "dimensions differ"):
+            stage(self.inputs, self.output)
+        self.assertFalse(self.output.exists())
 
     def test_dtb_reserved_region_rejected(self):
         data = bytearray(fixture())

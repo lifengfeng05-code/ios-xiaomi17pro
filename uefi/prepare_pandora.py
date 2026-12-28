@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from pandora_addresses import check_memory_map, check_shim_profile, loader_environment, render_mu_patch
 from staging_memory import inspect_memory
+from display_preflight import inspect_display
 
 TEMPLATE = Path(__file__).resolve().parent / "popsiclePkg"
 TEXT_SUFFIXES = {".py", ".dec", ".dsc", ".fdf", ".inf", ".inc", ".c", ".h"}
@@ -87,6 +88,8 @@ def stage(inputs, output, iomem=None):
                                    iomem.read_bytes() if iomem is not None else None)
     if memory_report["conflicts"]:
         raise ValueError("Memory conflicts: " + "; ".join(memory_report["conflicts"]))
+    display_report = inspect_display((inputs / "pandora.dtb").read_bytes(),
+                                     profile["framebuffer_width"], profile["framebuffer_height"])
     if not (inputs / "binaries").is_dir():
         raise ValueError("Missing binaries directory")
     if any(path.is_symlink() for path in (inputs / "binaries").rglob("*")):
@@ -154,6 +157,7 @@ def stage(inputs, output, iomem=None):
             '[boot_image]\nheader_version = 4\n', encoding="utf-8")
         (root / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
         (root / "memory-preflight.json").write_text(json.dumps(memory_report, indent=2) + "\n", encoding="utf-8")
+        (root / "display-preflight.json").write_text(json.dumps(display_report, indent=2) + "\n", encoding="utf-8")
         (root / "mu-silicium.pandora.patch").write_bytes(mu_patch.encode("utf-8"))
         (root / "loader.env").write_text(loader_environment(profile), encoding="utf-8", newline="\n")
         (root / "REVIEW_REQUIRED.txt").write_text(

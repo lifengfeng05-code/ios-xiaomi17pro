@@ -28,6 +28,10 @@ binary descriptors. The optional iomem snapshot adds Linux range checks.
 Conflicts stop staging. Unresolved reservations are recorded in
 `memory-preflight.json` and still require review. The tool cannot establish
 that any input matches the phone or prove runtime placement.
+It also checks the configured dimensions against the DTB's selected
+command-mode panel timings and records `display-preflight.json`. The DTB
+selection does not verify the active panel, framebuffer stride or serial
+scratch space. No panel commands are sent.
 
 Review the generated platform package, driver order, binary compatibility,
 memory map, display settings and payload placement. The generated TOML and
