@@ -53,3 +53,24 @@ establish clock setup, power sequencing, controller identity, or
 working touch. The driver reads coordinate limits from the controller
 and has a Pro Max fallback if that read is invalid. Pandora's fallback
 has not been verified, so the Pandora touch feature remains disabled.
+
+## Offline display profile candidates
+
+The Pandora board currently uses software dimming. The copied SM8850
+display addresses remain inherited assumptions. They do not identify the
+active panel or establish the firmware's display state.
+
+For a merged or decompiled tree that contains the selected panel, run
+
+```sh
+python3 -B workbench/pandora_panel_profile.py phone.dts --panel PANEL_NODE
+python3 -B workbench/test_pandora_panel_profile.py
+```
+
+The extractor requires an explicit node name, DCS control, a recognized
+mode, a brightness range and an initial level. It refuses missing values.
+It follows the upstream byte-width and byte-order convention and prints
+a candidate only. Confirm the selected panel, byte encoding, clocks and
+brightness range before changing the board profile. A touch coordinate
+limit alone cannot establish the display mode or brightness settings.
+No Pandora panel DTS has been validated by this project yet.
