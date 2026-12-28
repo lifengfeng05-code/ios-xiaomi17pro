@@ -93,15 +93,13 @@ step_identity() {
 }
 
 step_unpack() {
-	if [ ! -f "$IOS/BuildManifest.plist" ]; then
-		bash "$REPO/darwin/tools/unpack.sh" "$IPSW" "$IOS"
-	fi
-	python3 -c "import plistlib, sys
-m = plistlib.load(open(sys.argv[1], 'rb'))
-assert m.get('ProductBuildVersion') == '24A437' and 'iPhone12,1' in m.get('SupportedProductTypes', []), \
-    'not iOS 27.0 (24A437) for the iPhone 11: ' + str(m.get('ProductBuildVersion'))" "$IOS/BuildManifest.plist" ||
-		die "$IOS holds another IPSW: this port is made for iOS 27.0 (24A437), iPhone12,1"
-	echo "iOS 27.0 (24A437) unpacked in $IOS"
+    if [ ! -f "$IOS/BuildManifest.plist" ]; then
+        python3 -B "$REPO/workbench/check_ios27_input.py" "$IPSW" || die "IPSW does not match the iOS 27.0 target"
+        bash "$REPO/darwin/tools/unpack.sh" "$IPSW" "$IOS"
+    fi
+    python3 -B "$REPO/workbench/check_ios27_input.py" "$IOS/BuildManifest.plist" ||
+        die "$IOS does not match iOS 27.0 (24A437), iPhone12,1"
+    echo "iOS 27.0 (24A437) unpacked in $IOS"
 }
 
 # the Wi-Fi radio's runtime (Linux's ath12k on UniXNU's Ath12kWifi): an object the kernel links (kernel/build.sh PEACH_OBJECT)
