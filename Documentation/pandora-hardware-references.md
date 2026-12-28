@@ -107,3 +107,8 @@ python3 -B workbench/test_check_ios27_input.py
 
 Pandora UEFI still needs its own verified memory map, firmware inputs
 and platform configuration. The full-build guard remains in place.
+
+An offline UEFI template staging tool is available in
+[uefi/README.pandora.md](../uefi/README.pandora.md). It requires explicit
+local inputs and produces a review directory only. It does not build
+or validate a working UEFI.
