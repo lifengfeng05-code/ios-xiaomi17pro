@@ -73,7 +73,8 @@ It follows the upstream byte-width and byte-order convention and prints
 a candidate only. Confirm the selected panel, byte encoding, clocks and
 brightness range before changing the board profile. A touch coordinate
 limit alone cannot establish the display mode or brightness settings.
-No Pandora panel DTS has been validated by this project yet.
+The active panel was subsequently identified from a read-only device capture.
+Hardware operation of the DCS backend remains untested.
 
 ## Full build status
 
@@ -112,3 +113,36 @@ An offline UEFI template staging tool is available in
 [uefi/README.pandora.md](../uefi/README.pandora.md). It requires explicit
 local inputs and produces a review directory only. It does not build
 or validate a working UEFI.
+
+
+## Read-only observations from a Pandora
+
+A connected 25098PN5AC running HyperOS 4 reported the
+primary panel `qcom,mdss_dsi_q200_42_02_0a_mp_prim_dsc_cmd` in
+the kernel command line. Its live FDT declares command mode, DCS
+brightness control, inverted DBV, minimum 7, maximum 16383 and
+initial level 916. The board retains software dimming until the
+hardware backend is tested. The selected panel can differ by unit.
+
+The FDT reports DSI0 at 0x09ac0000, its interface at 0x0998f000,
+UFS at 0x01d84000, splash at 0xfc800000 with size 0x02b00000,
+eight CPU IDs as listed in soc.dtsi, PSCI SMC and GICv3 at
+0x17000000/0x17080000 with 0x40000 redistributor stride. These
+observations agree with the corresponding inherited SoC fields.
+The FDT also names Synaptics TCM SPI, two CS35L43 amplifiers at
+I2C addresses 0x40 and 0x42, BQ27Z561 at 0x55, and
+qcom,cnss-peach / qcom,peach-bt.
+
+The live FDT and iomem capture remain local. They are not a complete
+UEFI memory map and do not establish a safe FD, stack or payload
+placement. No boot image was tested or installed. Device firmware,
+calibration and runtime operation remain unverified.
+
+To summarize an already available local DTB without exposing boot
+arguments in the output, select the active panel explicitly.
+
+```sh
+python3 -B workbench/pandora_fdt_summary.py /path/to/pandora.dtb \
+  --panel qcom,mdss_dsi_q200_42_02_0a_mp_prim_dsc_cmd
+python3 -B workbench/test_pandora_fdt_summary.py
+```

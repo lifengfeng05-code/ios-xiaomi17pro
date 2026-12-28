@@ -1,6 +1,7 @@
 /dts-v1/;
 
-// sm8850. Started by tools/boards.py new from popsicle.dts.
+// sm8850. Started from popsicle; selected fields checked against Pandora live FDT.
+// See Documentation/pandora-hardware-references.md for the scope of verification.
 // What every board with this SoC shares: where its blocks are (Documentation/porting.md).
 / {
 	name = "sm8850";
