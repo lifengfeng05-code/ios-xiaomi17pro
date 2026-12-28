@@ -81,6 +81,7 @@
 #include <sys/proc.h>
 #include <sys/systm.h>
 #include <sys/sysctl.h>
+#include "kconfig.h"
 #include <vm/vm_kern.h>
 #include <vm/vm_kern_xnu.h>  /* xnu-12377: the KMA flags and kmem_alloc moved to the internal header */
 #include <vm/memory_types.h>
@@ -441,7 +442,7 @@ void
 ufshc_writes_enable(bool on)
 {
 	lck_mtx_lock(&hc_lock);
-	hc_writes_on = on && hc_win_sealed;
+	hc_writes_on = !CONFIG_QCOM_UFS_READ_ONLY && on && hc_win_sealed;
 	lck_mtx_unlock(&hc_lock);
 }
 
@@ -1293,6 +1294,9 @@ hc_write_said(const char *why, uint8_t lun, uint64_t lba, uint64_t blocks)
 int
 ufshc_write(uint8_t lun, uint64_t lba, const uint8_t *src, uint64_t blocks)
 {
+	if (CONFIG_QCOM_UFS_READ_ONLY) {
+		return EROFS;
+	}
 	uint64_t per = hc_slot_buffer / BLOCK;
 	int error = 0;
 
@@ -1350,6 +1354,9 @@ ufshc_write(uint8_t lun, uint64_t lba, const uint8_t *src, uint64_t blocks)
 int
 ufshc_sync(uint8_t lun)
 {
+	if (CONFIG_QCOM_UFS_READ_ONLY) {
+		return EROFS;
+	}
 	struct hc_slot *s;
 	struct hc_cmd c;
 	int error;

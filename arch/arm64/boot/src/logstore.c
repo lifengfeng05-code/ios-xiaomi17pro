@@ -155,14 +155,14 @@ write_logs(const char *klog, uint64_t klog_len)
 		compose_logs(klog, klog_len);
 		return;
 	}
-	ws = bio->write_blocks(bio, bio->media->media_id, 0, len, out_buf);
+	ws = efi_block_write(bio, 0, len, out_buf);
 
 	if (!EFI_ERROR(ws)) {
 		/*
 		 * (out of the device's own cache first, and its answer taken: a flush that failed and a read
 		 * back from that cache would have said "the same" of blocks that are not on the flash)
 		 */
-		fs = bio->flush_blocks(bio);
+		fs = efi_block_flush(bio);
 	}
 	if (!EFI_ERROR(ws) && !EFI_ERROR(fs)) {
 		/*

@@ -58,8 +58,8 @@ dsu_write(efi_block_io *data, uint64_t offset, const uint8_t *src, uint64_t n)
 			if (piece > sizeof(dsu_check)) {
 				piece = sizeof(dsu_check);
 			}
-			if (at % bs || EFI_ERROR(data->write_blocks(data, data->media->media_id, at / bs, piece, (void *)src)) ||
-			    EFI_ERROR(data->flush_blocks(data)) ||
+			if (at % bs || EFI_ERROR(efi_block_write(data, at / bs, piece, (void *)src)) ||
+			    EFI_ERROR(efi_block_flush(data)) ||
 			    EFI_ERROR(data->read_blocks(data, data->media->media_id, at / bs, piece, dsu_check)) ||
 			    memcmp(dsu_check, src, piece) != 0) {
 				print("dsu: patch: writing %d bytes at sector %x failed or did not read back\n", piece, at / 512);

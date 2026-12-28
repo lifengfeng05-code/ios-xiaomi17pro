@@ -17,6 +17,12 @@ typedef uint16_t char16;
 #define EFI_ERROR_BIT        0x8000000000000000ULL
 #define EFI_ERROR(s)         (((s) & EFI_ERROR_BIT) != 0)
 #define EFI_BUFFER_TOO_SMALL (EFI_ERROR_BIT | 5)
+#define EFI_UNSUPPORTED      (EFI_ERROR_BIT | 3)
+#define EFI_WRITE_PROTECTED  (EFI_ERROR_BIT | 8)
+
+#ifndef PANDORA_READ_ONLY
+#define PANDORA_READ_ONLY 0
+#endif
 
 typedef struct {
 	uint32_t a; uint16_t b; uint16_t c; uint8_t d[8];
@@ -178,9 +184,46 @@ typedef struct efi_block_io {
 	efi_block_media *media;
 	void *reset;
 	efi_status (EFIAPI *read_blocks)(struct efi_block_io *self, uint32_t media_id, uint64_t lba, uint64_t size, void *buf);
+#if PANDORA_READ_ONLY
+	void *write_blocks_forbidden, *flush_blocks_forbidden;
+#else
 	efi_status (EFIAPI *write_blocks)(struct efi_block_io *self, uint32_t media_id, uint64_t lba, uint64_t size, void *buf);
 	efi_status (EFIAPI *flush_blocks)(struct efi_block_io *self);
+#endif
 } efi_block_io;
+
+static inline efi_status
+efi_block_write(efi_block_io *bio, uint64_t lba, uint64_t size, void *buf)
+{
+#if PANDORA_READ_ONLY
+	(void)bio; (void)lba; (void)size; (void)buf;
+	return EFI_WRITE_PROTECTED;
+#else
+	return bio->write_blocks(bio, bio->media->media_id, lba, size, buf);
+#endif
+}
+
+static inline int
+efi_block_flush_supported(efi_block_io *bio)
+{
+#if PANDORA_READ_ONLY
+	(void)bio;
+	return 0;
+#else
+	return bio->flush_blocks != NULL;
+#endif
+}
+
+static inline efi_status
+efi_block_flush(efi_block_io *bio)
+{
+#if PANDORA_READ_ONLY
+	(void)bio;
+	return EFI_WRITE_PROTECTED;
+#else
+	return bio->flush_blocks(bio);
+#endif
+}
 
 /* Block I/O 2: the same reads, asynchronous -- a token's event is signalled when one is done */
 typedef struct {

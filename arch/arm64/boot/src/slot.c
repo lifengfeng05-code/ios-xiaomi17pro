@@ -110,7 +110,7 @@ slot_flags_one(efi_block_io *bio, uint64_t hlba, const char *name, uint64_t set,
 		*(uint32_t *)(header + 16) = 0;
 		*(uint32_t *)(header + 16) = slot_crc32(header, hsize);
 		/* the table first, then the header that vouches for it */
-		if (EFI_ERROR(bio->write_blocks(bio, bio->media->media_id, elba, rd, ents))) {
+		if (EFI_ERROR(efi_block_write(bio, elba, rd, ents))) {
 			print("slot: %s GPT table NOT written\n", which);
 			return -1;
 		}
@@ -120,12 +120,12 @@ slot_flags_one(efi_block_io *bio, uint64_t hlba, const char *name, uint64_t set,
 			return -1;
 		}
 		memcpy(slot_buf, header, hsize);
-		if (EFI_ERROR(bio->write_blocks(bio, bio->media->media_id, hlba, bs, slot_buf))) {
+		if (EFI_ERROR(efi_block_write(bio, hlba, bs, slot_buf))) {
 			print("slot: %s GPT header NOT written\n", which);
 			return -1;
 		}
-		if (bio->flush_blocks != NULL) {
-			bio->flush_blocks(bio);
+		if (efi_block_flush_supported(bio)) {
+			efi_block_flush(bio);
 		}
 		/* read back */
 		if (EFI_ERROR(bio->read_blocks(bio, bio->media->media_id, elba, rd, ents)) ||
@@ -248,9 +248,9 @@ menu_note(const char *part)
 	*(uint32_t *)(note + 8) = log_len;
 	memcpy(note + 12, log_buf, log_len);
 	n = (n + bs - 1) / bs * bs;
-	bio->write_blocks(bio, bio->media->media_id, MENU_NOTE_OFFSET / bs, n, note);
-	if (bio->flush_blocks != NULL) {
-		bio->flush_blocks(bio);
+	efi_block_write(bio, MENU_NOTE_OFFSET / bs, n, note);
+	if (efi_block_flush_supported(bio)) {
+		efi_block_flush(bio);
 	}
 }
 
@@ -297,9 +297,9 @@ menu_keep_log(const char *part, const char *text, uint64_t len)
 	}
 	*(uint32_t *)(keep + 8) = (uint32_t)n;
 	n = (12 + n + bs - 1) / bs * bs;
-	bio->write_blocks(bio, bio->media->media_id, MENU_KEEP_OFFSET / bs, n, keep);
-	if (bio->flush_blocks != NULL) {
-		bio->flush_blocks(bio);
+	efi_block_write(bio, MENU_KEEP_OFFSET / bs, n, keep);
+	if (efi_block_flush_supported(bio)) {
+		efi_block_flush(bio);
 	}
 }
 
@@ -339,12 +339,12 @@ menu_next_wish(const char *part)
 		return 0;
 	}
 	memset(blk, 0, bs);
-	if (EFI_ERROR(bio->write_blocks(bio, bio->media->media_id, MENU_NEXT_OFFSET / bs, bs, blk))) {
+	if (EFI_ERROR(efi_block_write(bio, MENU_NEXT_OFFSET / bs, bs, blk))) {
 		print("ios-hyper: next start wish=%d, but the wish could not be erased: the menu instead\n", (uint64_t)wish);
 		return 0;
 	}
-	if (bio->flush_blocks != NULL) {
-		bio->flush_blocks(bio);
+	if (efi_block_flush_supported(bio)) {
+		efi_block_flush(bio);
 	}
 	return wish;
 }
@@ -387,12 +387,12 @@ menu_off_mark(const char *part, int set)
 		}
 		memset(blk, 0, bs);
 	}
-	if (EFI_ERROR(bio->write_blocks(bio, bio->media->media_id, MENU_OFF_OFFSET / bs, bs, blk))) {
+	if (EFI_ERROR(efi_block_write(bio, MENU_OFF_OFFSET / bs, bs, blk))) {
 		print("ios-hyper: the switched-off mark could not be %s\n", set ? "written" : "erased");
 		return set ? 0 : was;
 	}
-	if (bio->flush_blocks != NULL) {
-		bio->flush_blocks(bio);
+	if (efi_block_flush_supported(bio)) {
+		efi_block_flush(bio);
 	}
 	return was;
 }

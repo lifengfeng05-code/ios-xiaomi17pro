@@ -11,11 +11,20 @@ verified. No previous local device configuration was used.
 ## Current state
 
 - Board and SoC files exist under this directory.
-- No Pandora loader profile or device features are enabled.
+- The Pandora loader profile requires explicit selection at compile time.
+  Its framebuffer base is an expected value from the live FDT splash region.
+  The actual UEFI GOP base remains unverified.
+- No device features are enabled.
 - The inherited SoC addresses and wiring must be checked before use.
 - The Pro Max UEFI package, memory map and panel settings are not a
   verified Pandora UEFI port.
-- No phone has been contacted and no boot image has been tested.
+- No boot image has been tested.
+
+The Pro Max and Pandora share the expected framebuffer base. The loader
+therefore excludes Pandora from automatic framebuffer matching. A build
+with `LOADER_FIXED_PLATFORM=platform_pandora` selects it explicitly and
+refuses to continue if the GOP is absent or reports a different base.
+This does not verify that the device is a Pandora.
 
 ## Offline checks
 

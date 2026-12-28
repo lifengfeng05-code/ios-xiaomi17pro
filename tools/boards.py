@@ -174,7 +174,7 @@ BOARD_SCHEMA = {
              'dsp_memory_size': (int, False), 'pins': ([int], False), 'supplies': ([str], False)},
     'storage': {'type_guid': (str, True), 'unique_guid': (str, True), 'first_lba': (U64, True), 'last_lba': (U64, True),
                 'write_first': (U64, True)},
-    'loader': {'fb_base': (U64, False), 'log_other_cpu': (bool, False), 'uefi_charger': (bool, False),
+    'loader': {'fb_base': (U64, False), 'manual_select': (bool, False), 'log_other_cpu': (bool, False), 'uefi_charger': (bool, False),
                'no_watchdog': (bool, False), 'dsu_darwin': (U64, False)},
     'uefi': {'fd_base': (U64, True), 'fd_size': (int, True), 'header_version': (int, False)},
     'boot': {'fastboot_product': (str, True), 'cpus': (int, True), 'bootargs': ([str], True)},
@@ -876,6 +876,8 @@ def load(problems=None):
         for argument in sorted({name for name in named if named.count(name) > 1}):
             problems.add(f'{rel} [boot]', f'bootargs: "{argument}" is there twice')
         if 'loader' in data:
+            if data['loader'].get('manual_select') and not data['loader'].get('fb_base'):
+                problems.add(rel, '[loader] manual-select needs a nonzero fb_base')
             if 'platform' not in soc:
                 problems.add(rel, '[loader] needs [platform] in soc.dtsi')
             elif 'io_base' not in soc['platform'] or 'io_size' not in soc['platform']:
@@ -937,12 +939,15 @@ def load(problems=None):
         if 'rtc' in data and 'spmi' not in soc:
             # (no feature to list: the section is the board's word that the clock is there, and the arbiter the way to it)
             problems.add(rel, '[rtc] needs [spmi] in soc.dtsi')
-    fallbacks = [name for name, data in boards.items() if 'loader' in data and 'fb_base' not in data['loader']]
+    fallbacks = [name for name, data in boards.items() if 'loader' in data and 'fb_base' not in data['loader']
+                 and not data['loader'].get('manual_select')]
     if len(fallbacks) > 1:
         problems.add('devices', 'more than one board with [loader] and no fb_base (' + ', '.join(fallbacks) +
                      '): the loader tells boards apart by it, and only the emulator goes without')
     seen = {}
     for name, data in boards.items():
+        if data.get('loader', {}).get('manual_select'):
+            continue
         base = data.get('loader', {}).get('fb_base')
         if base is not None and seen.setdefault(base, name) != name:
             problems.add(f'{shown(DEVICES / name / "board.dts")} [loader]', f'fb_base {base:#x} is also that of {seen[base]}')
@@ -1296,7 +1301,7 @@ def platforms_text(socs, boards):
                 f'static const struct platform {symbol} = {{']
         out += [f'\t{field},' for field in fields]
         out += ['};', '']
-        if 'fb_base' in loader:
+        if 'fb_base' in loader and not loader.get('manual_select'):
             listed.append(symbol)
     out += ['/* the boards told apart by the framebuffer their firmware reports; one that matches none is the emulator */',
             'static const struct platform *const platforms[] = {']

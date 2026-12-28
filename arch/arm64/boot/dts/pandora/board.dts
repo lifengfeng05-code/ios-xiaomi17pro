@@ -14,4 +14,12 @@
 	backlight {
 		type = "soft";
 	};
+
+	// The framebuffer address is shared with Pro Max. Never auto-select
+	// Pandora from that address alone. The expected GOP base is unverified.
+	loader {
+		fb-base = <0xfc800000>;
+		manual-select;
+		no-watchdog;
+	};
 };

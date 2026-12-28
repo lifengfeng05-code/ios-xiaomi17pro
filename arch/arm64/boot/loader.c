@@ -83,12 +83,22 @@ efi_main(efi_handle image, efi_system_table *st)
 	PLAT = &platform_qemu_virt;
 	if (EFI_ERROR(BS->locate_protocol(&gop_guid, NULL, (void **)&GOP)) || GOP->mode == NULL ||
 	    GOP->mode->info == NULL || GOP->mode->fb_base == 0) {
+#ifdef LOADER_FIXED_PLATFORM
+		return EFI_UNSUPPORTED;
+#endif
 		GOP = NULL;                     /* no display (QEMU without -device ramfb) */
 	} else {
 		SCREEN.base = GOP->mode->fb_base;
 		SCREEN.width = GOP->mode->info->width;
 		SCREEN.height = GOP->mode->info->height;
 		SCREEN.stride = GOP->mode->info->pixels_per_scanline * 4;
+#ifdef LOADER_FIXED_PLATFORM
+		/* Explicit builds still require the expected GOP base. */
+		if (SCREEN.base != LOADER_FIXED_PLATFORM.fb_base) {
+			return EFI_UNSUPPORTED;
+		}
+		PLAT = &LOADER_FIXED_PLATFORM;
+#else
 		for (unsigned i = 0; i < sizeof(platforms) / sizeof(platforms[0]); i++)
 			if (platforms[i]->fb_base == SCREEN.base)
 				PLAT = platforms[i];
@@ -99,6 +109,7 @@ efi_main(efi_handle image, efi_system_table *st)
 			ramfb_phone_screen();
 		else if (PLAT == &platform_qemu_virt)
 			print("display: unknown framebuffer; keeping the firmware mode\n");
+#endif
 		print("display %d x %d at %x\n", (uint64_t)SCREEN.width, (uint64_t)SCREEN.height, SCREEN.base);
 	}
 	print("platform %s\n", PLAT->name);

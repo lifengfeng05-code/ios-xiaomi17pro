@@ -468,13 +468,13 @@ block_poll(void)
 				flush_dcache((uint64_t)(uintptr_t)block_buffer,
 				    (uint64_t)(uintptr_t)block_buffer + bytes);
 				want = ufs_crc32(block_buffer, bytes);
-				s = bio->write_blocks(bio, bio->media->media_id, lba, bytes, block_buffer);
+				s = efi_block_write(bio, lba, bytes, block_buffer);
 				if (!EFI_ERROR(s)) {
 					/*
 					 * (out of the device's own cache first, and its answer taken: a flush that failed and a read
 					 * back from that cache would have said "written" of blocks that are not on the flash)
 					 */
-					s = bio->flush_blocks(bio);
+					s = efi_block_flush(bio);
 				}
 				if (!EFI_ERROR(s)) {
 					s = bio->read_blocks(bio, bio->media->media_id, lba, bytes, block_buffer);

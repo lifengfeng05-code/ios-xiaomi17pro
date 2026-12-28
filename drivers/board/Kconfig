@@ -98,6 +98,15 @@ config QCOM_UFS
 	  driver has the controller, or through this kernel's own UFS host controller driver (board/ufshc.c, ufs_native=1):
 	  UFS 2.x and 3.x hosts as JEDEC lays them out.
 
+config QCOM_UFS_READ_ONLY
+	bool "Disallow UFS writes from the kernel"
+	default n
+	depends on QCOM_UFS
+	help
+	  Reject write requests and native UFS write enablement even when
+	  boot arguments request them. The firmware and loader must be
+	  configured separately for read-only operation.
+
 config QCOM_BUTTONS
 	bool "The power and volume keys on the PMIC"
 	default y

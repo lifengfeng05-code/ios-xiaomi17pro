@@ -33,7 +33,9 @@ built or tested on hardware by this tool.
 
 The staged directory also contains `mu-silicium.pandora.patch` with the
 profile's XNU loader address and size, and `loader.env` with matching
-compiler flags for the loader. These files are not applied automatically.
+compiler flags for the loader, including `PANDORA_READ_ONLY=1` and
+`LOADER_FIXED_PLATFORM=platform_pandora`.
+These files are not applied automatically.
 The staged MemoryMapLib must contain literal `UEFI_FD`, `UEFI_Stack` and
 `XNU Payload` descriptors matching the profile. The current BootShim
 instruction encoding requires a 64 KiB aligned payload base below 4 GiB.
@@ -44,6 +46,24 @@ the script retains the Pro Max defaults. A profile passing these checks
 does not establish that its addresses are safe. Do not use the defaults
 for Pandora. Integration with the Mu-Silicium build and board registration
 is still required.
+
+## Read-only storage build
+
+Add the `pandora-dsu` kernel configuration fragment after `bringup` in
+`KCONFIG_FRAGMENTS`. It enables `QCOM_UFS_READ_ONLY`, which rejects kernel
+write requests and disables native UFS write enablement. Other configurations
+retain the upstream default.
+
+The loader is built separately. Source the staged `loader.env` before its
+build to enable the Block I/O write and flush guards. These guards cover
+the loader's Block I/O calls. They do not establish that firmware or every
+other component is read-only. Check the resulting configuration and run
+`python3 -B uefi/test_pandora_readonly.py` with a host C compiler.
+
+Pandora is excluded from automatic framebuffer-based board selection because
+its expected framebuffer base matches Pro Max. The fixed-platform build
+requires a matching GOP base and stops if it is missing or different.
+This check cannot distinguish two devices with the same framebuffer.
 
 ## Checking candidate memory ranges
 

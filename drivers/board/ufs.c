@@ -57,6 +57,7 @@
 #include <vm/memory_types.h>
 #include "kernel.h"
 #include "ufshc.h"
+#include "kconfig.h"
 
 #include "board.h"             /* storage { }: the one partition a write may reach */
 
@@ -454,6 +455,9 @@ extern void hakios_scm_serialize(bool enter);   /* mpss.c: one TrustZone call at
 static int
 ufs_request(uint32_t op, uint32_t part, uint64_t lba, uint64_t count, uint8_t *dst, const uint8_t *src)
 {
+	if (CONFIG_QCOM_UFS_READ_ONLY && op != BLOCK_OP_READ) {
+		return EROFS;
+	}
 	static int with_scm = -1;
 	int r, arg = 1;
 
@@ -1073,6 +1077,9 @@ ufs_write(uint32_t part, uint64_t offset, const uint8_t *src, uint64_t len)
 	uint64_t nbs, per;
 	int error = 0;
 
+	if (CONFIG_QCOM_UFS_READ_ONLY) {
+		return EROFS;
+	}
 	if (!ufs_ready || ufs_write_part < 0 || part != (uint32_t)ufs_write_part) {
 		ufs_write_refused++;
 		return EROFS;
@@ -3428,7 +3435,7 @@ hakios_ufs_init(void)
 	 * it; the loader looks at its GUIDs besides, and refuses the same bounds of its own accord.
 	 */
 	check = 0;
-	if (PE_parse_boot_argn("ufs_write", &check, sizeof(check)) && check == 1) {
+	if (!CONFIG_QCOM_UFS_READ_ONLY && PE_parse_boot_argn("ufs_write", &check, sizeof(check)) && check == 1) {
 		uint32_t offered = ufs_page->write_part_plus_one;
 
 		/*
