@@ -33,6 +33,22 @@ python3 -B workbench/pandora_scaffold_check.py from the repository root.
 The checks validate the source structure only. They do not establish
 hardware compatibility.
 
+The memory preflight checks declared intervals against a local DTB. Copy
+`memory-profile.example.json` and record independently established `base`
+and `size` values for `fd`, `payload`, and `loader_preferred` in the copy.
+Unknown values must remain null. Run the checker from the repository root.
+
+```sh
+python3 -B tools/pandora_memory_preflight.py --dtb /path/to/pandora.dtb --profile /path/to/profile.json
+python3 -B tools/test_pandora_memory_preflight.py
+python3 -B tools/test_pandora_payload_guard.py
+```
+
+Exit status 2 indicates missing or conflicting static declarations. DTB
+reservations without fixed `reg` values remain unresolved. Even a static
+pass cannot establish runtime allocations or authorize a boot. The PE
+preferred address can differ from the address chosen by UEFI.
+
 A real Pandora port needs verified target-specific board data and a
 matching UEFI port before any hardware test. Do not use the Popsicle
 boot image on Pandora.

@@ -5,6 +5,9 @@
 /* The device's reserved payload RAM (UEFI memory map). Overridable at build time with
  * -DPAYLOAD_BASE=... for a device whose reservation is elsewhere. */
 #ifndef PAYLOAD_BASE
+#if PANDORA_READ_ONLY
+#error "Pandora requires an explicit, independently verified PAYLOAD_BASE"
+#endif
 #define PAYLOAD_BASE        0xF0000000ULL
 #endif
 #define PAYLOAD_MAGIC       0x50554E58u /* "XNUP" */
@@ -49,4 +52,16 @@ struct payload_entry { char name[16]; uint32_t size; uint32_t reserved; };
  * bigger. */
 #ifndef PAYLOAD_MAX_SIZE
 #define PAYLOAD_MAX_SIZE    0x04000000ULL
+#endif
+
+/* Pandora DTB 2ef169e4: trust_ui_vm_region is reserved. This check rejects
+ * that range only. Other reservations and runtime placement still require
+ * the offline memory-contract audit and independent platform verification. */
+#if PANDORA_READ_ONLY
+#if PAYLOAD_MAX_SIZE == 0 || PAYLOAD_BASE > (0xFFFFFFFFFFFFFFFFULL - PAYLOAD_MAX_SIZE)
+#error "Invalid Pandora payload extent"
+#endif
+#if PAYLOAD_BASE < 0xF8800000ULL && (PAYLOAD_BASE + PAYLOAD_MAX_SIZE) > 0xF3800000ULL
+#error "Pandora payload overlaps trust_ui_vm_region"
+#endif
 #endif

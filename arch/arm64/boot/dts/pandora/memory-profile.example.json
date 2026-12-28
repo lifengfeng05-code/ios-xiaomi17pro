@@ -1,0 +1,7 @@
+{
+  "board": "pandora",
+  "dtb_sha256": "2ef169e45233e0cca298007daacf038fee685c01b338618cdf78dd7cfa8010f4",
+  "fd": null,
+  "payload": null,
+  "loader_preferred": null
+}
