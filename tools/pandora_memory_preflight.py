@@ -15,7 +15,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def ranges_from_dtb(data):
+def nodes_from_dtb(data):
     require(len(data) >= 40, 'Truncated DTB header')
     magic, total, start, strings, reserve_map, _, _, _, strings_size, size = struct.unpack_from('>10I', data)
     require(magic == 0xd00dfeed and total <= len(data) and start + size <= total and
@@ -51,6 +51,12 @@ def ranges_from_dtb(data):
         elif token != 4:
             raise ValueError('Unknown DTB token')
     require(finished, 'Missing DTB end')
+    return nodes
+
+
+def ranges_from_dtb(data):
+    nodes = nodes_from_dtb(data)
+    total, start, strings, reserve_map = struct.unpack_from('>4I', data, 4)
     root, reserved = nodes[('',)], nodes[('', 'reserved-memory')]
     require(not reserved.get('ranges'), 'Address translation is unsupported')
 

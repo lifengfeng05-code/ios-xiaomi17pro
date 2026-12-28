@@ -49,6 +49,19 @@ reservations without fixed `reg` values remain unresolved. Even a static
 pass cannot establish runtime allocations or authorize a boot. The PE
 preferred address can differ from the address chosen by UEFI.
 
+An existing Linux iomem snapshot can be compared with the same profile.
+The optional snapshot DTB permits comparison of memory properties even when
+the complete DTB hashes differ.
+
+```sh
+python3 -B tools/pandora_iomem_compare.py --dtb /path/to/pandora.dtb --iomem /path/to/iomem.txt --profile /path/to/profile.json --snapshot-dtb /path/to/snapshot.dtb
+python3 -B tools/test_pandora_iomem_compare.py
+```
+
+Linux System RAM entries can contain nested reservations. A matching DTB
+layout does not prove the snapshot came from that boot, and Linux's map
+cannot establish UEFI runtime placement.
+
 A real Pandora port needs verified target-specific board data and a
 matching UEFI port before any hardware test. Do not use the Popsicle
 boot image on Pandora.
