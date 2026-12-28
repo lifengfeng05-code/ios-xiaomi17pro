@@ -31,6 +31,20 @@ BootShim and loader addresses still require integration and review. The
 existing full-build guard remains active for Pandora. No UEFI image has been
 built or tested on hardware by this tool.
 
+The staged directory also contains `mu-silicium.pandora.patch` with the
+profile's XNU loader address and size, and `loader.env` with matching
+compiler flags for the loader. These files are not applied automatically.
+The staged MemoryMapLib must contain literal `UEFI_FD`, `UEFI_Stack` and
+`XNU Payload` descriptors matching the profile. The current BootShim
+instruction encoding requires a 64 KiB aligned payload base below 4 GiB.
+
+`tools/ios-hyper/mkbase.py` accepts `--profile /path/to/profile.json`
+to pass the same FD and payload addresses to the shim build. Without it,
+the script retains the Pro Max defaults. A profile passing these checks
+does not establish that its addresses are safe. Do not use the defaults
+for Pandora. Integration with the Mu-Silicium build and board registration
+is still required.
+
 ## Checking candidate memory ranges
 
 Use a local DTB and a readable Linux iomem capture to screen a candidate

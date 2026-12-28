@@ -8,6 +8,7 @@ import struct
 import tempfile
 import uuid
 from pathlib import Path
+from pandora_addresses import check_memory_map, check_shim_profile, loader_environment, render_mu_patch
 
 TEMPLATE = Path(__file__).resolve().parent / "popsiclePkg"
 TEXT_SUFFIXES = {".py", ".dec", ".dsc", ".fdf", ".inf", ".inc", ".c", ".h"}
@@ -70,6 +71,7 @@ def stage(inputs, output):
     if inputs.resolve() in destination.parents or TEMPLATE.resolve() in destination.parents:
         raise ValueError("Output must be outside the input and template directories")
     profile = load_profile(inputs / "profile.json")
+    check_shim_profile(profile)
     for name in (*FILES, "UFSDxe.efi", "UFSDxe.depex", "pandora.dtb"):
         path = inputs / name
         if not path.is_file() or not path.stat().st_size:
@@ -84,6 +86,9 @@ def stage(inputs, output):
                          ("SilentFrameBufferSerialPortLib.c", "SerialPortWrite")):
         if marker not in (inputs / name).read_text(encoding="utf-8"):
             raise ValueError(f"{name} does not contain {marker}")
+    check_memory_map((inputs / "MemoryMapLib.c").read_text(encoding="utf-8"), profile)
+    mu_patch = render_mu_patch(
+        (TEMPLATE.parent / "patches/mu-silicium.patch").read_bytes().decode("utf-8"), profile)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -138,6 +143,8 @@ def stage(inputs, output):
             '[boot_image_kernel]\nkernel_compression = "gzip"\nappend_dtb = true\n\n'
             '[boot_image]\nheader_version = 4\n', encoding="utf-8")
         (root / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+        (root / "mu-silicium.pandora.patch").write_bytes(mu_patch.encode("utf-8"))
+        (root / "loader.env").write_text(loader_environment(profile), encoding="utf-8", newline="\n")
         (root / "REVIEW_REQUIRED.txt").write_text(
             "Staged template only. Review all inherited settings, driver order, firmware compatibility, "
             "memory ranges and the payload placement before integration. Mu-Silicium patches and "
