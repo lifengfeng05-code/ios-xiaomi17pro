@@ -30,6 +30,12 @@ def fixture():
         padded(value)
 
     node("")
+    prop("#address-cells", struct.pack(">I", 2))
+    prop("#size-cells", struct.pack(">I", 2))
+    node("memory")
+    prop("device_type", b"memory\0")
+    prop("reg", struct.pack(">QQ", 0x10000, 0x50000))
+    word(2)
     node("reserved-memory")
     prop("#address-cells", struct.pack(">I", 2))
     prop("#size-cells", struct.pack(">I", 2))
@@ -72,7 +78,8 @@ class MemoryTests(unittest.TestCase):
     def test_conflicts_and_missing_ram(self):
         profile = {"fd_base": 0x1000, "fd_size": 0x1000,
                    "stack_base": 0x2000, "stack_size": 0x1000,
-                   "payload_base": 0x3000, "payload_size": 0x1000}
+                   "payload_base": 0x3000, "payload_size": 0x1000,
+                   "loader_base": 0x4000, "loader_size": 0x1000}
         result = check(profile, fixture(), "1000-5fff : System RAM\n2800-28ff : reserved")
         self.assertFalse(result["ranges"]["fd"]["conflicts"])
         self.assertTrue(result["ranges"]["stack"]["conflicts"])

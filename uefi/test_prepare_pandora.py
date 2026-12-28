@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from prepare_pandora import FIELDS, TEMPLATE, stage
+from test_check_pandora_memory import fixture
 
 
 class StageTests(unittest.TestCase):
@@ -19,7 +20,7 @@ class StageTests(unittest.TestCase):
         self.inputs.mkdir()
         self.output = self.root / "output"
         values = dict.fromkeys(FIELDS, 4096)
-        values.update(fd_base=0x10000, stack_base=0x20000, payload_base=0x30000,
+        values.update(fd_base=0x10000, stack_base=0x20000, payload_base=0x30000, loader_base=0x40000,
                       framebuffer_width=1220, framebuffer_height=2656)
         (self.inputs / "profile.json").write_text(json.dumps(values))
         for name, marker in (("MemoryMapLib.c", "GetMemoryMap"),
@@ -33,7 +34,7 @@ class StageTests(unittest.TestCase):
             '{"XNU Payload", 0x30000, 0x2000,\n')
         values["payload_size"] = 0x2000
         (self.inputs / "profile.json").write_text(json.dumps(values))
-        (self.inputs / "pandora.dtb").write_bytes(struct.pack(">II", 0xD00DFEED, 40) + bytes(32))
+        (self.inputs / "pandora.dtb").write_bytes(fixture())
         binary_root = self.inputs / "binaries"
         binary_root.mkdir()
         for path in (TEMPLATE / "Include").glob("*.inc"):
@@ -57,6 +58,27 @@ class StageTests(unittest.TestCase):
         self.assertRegex(patch, r"#define XNU_PAYLOAD_BASE\s+0x30000ULL")
         self.assertRegex(patch, r"#define XNU_PAYLOAD_MAX_SIZE\s+0x2000ULL")
         self.assertIn("-DPAYLOAD_BASE=0x30000ULL", (self.output / "loader.env").read_text())
+        self.assertIn("LOADER_BASE=0x40000", (self.output / "loader.env").read_text())
+        report = json.loads((self.output / "memory-preflight.json").read_text())
+        self.assertFalse(report["ready_for_boot"])
+        self.assertTrue(report["unresolved_dtb_reservations"])
+
+    def test_dtb_reserved_region_rejected(self):
+        data = bytearray(fixture())
+        old = struct.pack(">QQ", 0x3000, 0x1000)
+        index = data.index(old)
+        data[index:index + 16] = struct.pack(">QQ", 0x30000, 0x1000)
+        (self.inputs / "pandora.dtb").write_bytes(data)
+        with self.assertRaisesRegex(ValueError, "Memory conflicts"):
+            stage(self.inputs, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_iomem_conflict_rejected(self):
+        iomem = self.root / "iomem.txt"
+        iomem.write_text("10000-5ffff : System RAM\n  30000-30fff : reserved\n")
+        with self.assertRaisesRegex(ValueError, "Linux reserved"):
+            stage(self.inputs, self.output, iomem)
+        self.assertFalse(self.output.exists())
 
     def test_missing_input_leaves_no_output(self):
         (self.inputs / "MemoryMapLib.c").unlink()

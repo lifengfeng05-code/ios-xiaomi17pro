@@ -33,6 +33,7 @@ def render_mu_patch(text, profile):
 
 
 def loader_environment(profile):
-    return (f'export LOADER_CFLAGS="-DPAYLOAD_BASE={profile["payload_base"]:#x}ULL '
+    return (f'export LOADER_BASE={profile["loader_base"]:#x}\n'
+            f'export LOADER_CFLAGS="-DPAYLOAD_BASE={profile["payload_base"]:#x}ULL '
             f'-DPAYLOAD_MAX_SIZE={profile["payload_size"]:#x}ULL '
             f'-DPANDORA_READ_ONLY=1 -DLOADER_FIXED_PLATFORM=platform_pandora"\n')

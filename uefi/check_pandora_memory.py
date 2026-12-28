@@ -91,7 +91,7 @@ def check(profile, dtb, iomem):
     if not ram:
         raise ValueError("No readable System RAM ranges in iomem")
     result = {}
-    for name in ("fd", "stack", "payload"):
+    for name in ("fd", "stack", "payload", "loader"):
         base, size = profile[name + "_base"], profile[name + "_size"]
         conflicts = [
             {"name": label, "base": hex(other), "size": hex(length)}

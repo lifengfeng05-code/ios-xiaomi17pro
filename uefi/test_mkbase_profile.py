@@ -21,7 +21,7 @@ class MkbaseTests(unittest.TestCase):
             mu = root / "mu"
             (mu / "BootShim").mkdir(parents=True)
             profile = dict.fromkeys(FIELDS, 4096)
-            profile.update(fd_base=0x10000, stack_base=0x20000, payload_base=0x30000,
+            profile.update(fd_base=0x10000, stack_base=0x20000, payload_base=0x30000, loader_base=0x40000,
                            payload_size=0x2000)
             (root / "profile.json").write_text(json.dumps(profile))
             (root / "fd").write_bytes(b"F" * 4096)

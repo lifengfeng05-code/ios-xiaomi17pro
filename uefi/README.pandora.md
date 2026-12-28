@@ -8,7 +8,9 @@ Supply a directory containing the following local files.
 
 - profile.json with numeric fields fd_base, fd_size, stack_base, stack_size,
   system_memory_base, framebuffer_width, framebuffer_height, payload_base and
-  payload_size. Numbers may be JSON integers or hexadecimal strings.
+  payload_size, loader_base and loader_size. Numbers may be JSON integers or
+  hexadecimal strings. The loader size is a planned upper bound for the PE
+  image and needs comparison with the built image.
 - MemoryMapLib.c and ConfigurationMapLib.c for the target platform.
 - SilentFrameBufferSerialPortLib.c reviewed for the target display layout.
 - pandora.dtb, UFSDxe.efi and UFSDxe.depex for the intended target.
@@ -16,13 +18,16 @@ Supply a directory containing the following local files.
   descriptors referenced by the template.
 
 ```sh
-python3 -B uefi/prepare_pandora.py --inputs /path/to/inputs --output /path/to/new-stage
+python3 -B uefi/prepare_pandora.py --inputs /path/to/inputs --output /path/to/new-stage --iomem /path/to/iomem.txt
 python3 -B uefi/test_prepare_pandora.py
 ```
 
 The output directory must be new and outside the inputs. The tool checks
-required files, a basic DTB header, selected address ranges and referenced
-binary descriptors. It cannot establish that any input matches the phone.
+required files, DTB memory ranges, static reservations and referenced
+binary descriptors. The optional iomem snapshot adds Linux range checks.
+Conflicts stop staging. Unresolved reservations are recorded in
+`memory-preflight.json` and still require review. The tool cannot establish
+that any input matches the phone or prove runtime placement.
 
 Review the generated platform package, driver order, binary compatibility,
 memory map, display settings and payload placement. The generated TOML and
@@ -34,7 +39,11 @@ built or tested on hardware by this tool.
 The staged directory also contains `mu-silicium.pandora.patch` with the
 profile's XNU loader address and size, and `loader.env` with matching
 compiler flags for the loader, including `PANDORA_READ_ONLY=1` and
-`LOADER_FIXED_PLATFORM=platform_pandora`.
+`LOADER_FIXED_PLATFORM=platform_pandora`. It sets `LOADER_BASE` to the
+explicit preferred PE base.
+After building the loader, compare its PE header with the profile using
+`python3 -B uefi/check_pandora_loader.py --profile /path/to/profile.json --loader /path/to/loader.efi`.
+This checks the preferred base and image size only.
 These files are not applied automatically.
 The staged MemoryMapLib must contain literal `UEFI_FD`, `UEFI_Stack` and
 `XNU Payload` descriptors matching the profile. The current BootShim

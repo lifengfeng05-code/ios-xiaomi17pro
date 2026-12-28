@@ -9,6 +9,7 @@ import tempfile
 import uuid
 from pathlib import Path
 from pandora_addresses import check_memory_map, check_shim_profile, loader_environment, render_mu_patch
+from staging_memory import inspect_memory
 
 TEMPLATE = Path(__file__).resolve().parent / "popsiclePkg"
 TEXT_SUFFIXES = {".py", ".dec", ".dsc", ".fdf", ".inf", ".inc", ".c", ".h"}
@@ -20,7 +21,8 @@ FILES = {
         "Library/SilentFrameBufferSerialPortLib/SilentFrameBufferSerialPortLib.c",
 }
 FIELDS = ("fd_base", "fd_size", "stack_base", "stack_size", "system_memory_base",
-          "framebuffer_width", "framebuffer_height", "payload_base", "payload_size")
+          "framebuffer_width", "framebuffer_height", "payload_base", "payload_size",
+          "loader_base", "loader_size")
 
 
 def load_profile(path):
@@ -39,8 +41,12 @@ def load_profile(path):
         values[key] = value
     if values["fd_size"] % 4096 or values["fd_base"] % 4096:
         raise ValueError("FD base and size must be page aligned")
+    if any(values[name + suffix] % 4096 for name in ("stack", "loader") for suffix in ("_base", "_size")):
+        raise ValueError("Stack and loader ranges must be page aligned")
+    if values["loader_base"] % 0x10000:
+        raise ValueError("Loader preferred base must be 64 KiB aligned")
     ranges = []
-    for name in ("fd", "stack", "payload"):
+    for name in ("fd", "stack", "payload", "loader"):
         start = values[name + "_base"]
         end = start + values[name + "_size"]
         if end > 1 << 64:
@@ -64,7 +70,7 @@ def check_dtb(path):
         raise ValueError("Invalid DTB header or size")
 
 
-def stage(inputs, output):
+def stage(inputs, output, iomem=None):
     if output.exists():
         raise ValueError("Output directory already exists")
     destination = output.resolve()
@@ -77,6 +83,10 @@ def stage(inputs, output):
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing or empty input {name}")
     check_dtb(inputs / "pandora.dtb")
+    memory_report = inspect_memory(profile, (inputs / "pandora.dtb").read_bytes(),
+                                   iomem.read_bytes() if iomem is not None else None)
+    if memory_report["conflicts"]:
+        raise ValueError("Memory conflicts: " + "; ".join(memory_report["conflicts"]))
     if not (inputs / "binaries").is_dir():
         raise ValueError("Missing binaries directory")
     if any(path.is_symlink() for path in (inputs / "binaries").rglob("*")):
@@ -143,6 +153,7 @@ def stage(inputs, output):
             '[boot_image_kernel]\nkernel_compression = "gzip"\nappend_dtb = true\n\n'
             '[boot_image]\nheader_version = 4\n', encoding="utf-8")
         (root / "profile.json").write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+        (root / "memory-preflight.json").write_text(json.dumps(memory_report, indent=2) + "\n", encoding="utf-8")
         (root / "mu-silicium.pandora.patch").write_bytes(mu_patch.encode("utf-8"))
         (root / "loader.env").write_text(loader_environment(profile), encoding="utf-8", newline="\n")
         (root / "REVIEW_REQUIRED.txt").write_text(
@@ -157,10 +168,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path, help="New directory, must not exist")
+    parser.add_argument("--iomem", type=Path, help="Optional existing Linux iomem snapshot")
     args = parser.parse_args()
     try:
-        stage(args.inputs, args.output)
-    except (OSError, ValueError, TypeError) as error:
+        stage(args.inputs, args.output, args.iomem)
+    except (OSError, ValueError, TypeError, KeyError, struct.error, UnicodeError) as error:
         parser.exit(1, f"Pandora staging failed: {error}\n")
     print(f"Staged {args.output}. Review required before building.")
 
