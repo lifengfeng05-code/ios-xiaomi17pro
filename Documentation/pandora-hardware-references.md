@@ -93,21 +93,22 @@ features, software backlight and inherited TLMM address.
 
 ## iOS target
 
-The Pandora port targets iOS 27.0, build 24A437, for iPhone12,1,
-matching the Pro Max source baseline. Earlier 24C69 work is out of scope.
-The manifest check runs before unpacking and again on the unpacked tree.
-It does not establish that the full userland build or boot succeeds.
+The Pandora offline target is build 24C69 for iPhone12,1. The upstream
+Pro Max full pipeline remains pinned to 24A437 and must not be used for
+Pandora. The Pandora manifest check is available independently and does not
+establish that the full userland build or boot succeeds.
 
 To check a local IPSW or unpacked directory without extracting or
 connecting a phone, run
 
 ```sh
-python3 -B workbench/check_ios27_input.py /path/to/input.ipsw
+python3 -B workbench/check_ios27_input.py --board pandora /path/to/input.ipsw
 python3 -B workbench/test_check_ios27_input.py
 ```
 
 Pandora UEFI still needs its own verified memory map, firmware inputs
 and platform configuration. The full-build guard remains in place.
+See [Pandora status](pandora-status.md) for the remaining work.
 
 An offline UEFI template staging tool is available in
 [uefi/README.pandora.md](../uefi/README.pandora.md). It requires explicit

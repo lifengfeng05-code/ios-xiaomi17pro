@@ -21,6 +21,16 @@ class InputTests(unittest.TestCase):
             with self.subTest(manifest=manifest), self.assertRaises(ValueError):
                 validate(manifest)
 
+    def test_pandora_pins_24c69_without_changing_upstream_default(self):
+        pandora = {**GOOD, "ProductBuildVersion": "24C69"}
+        validate(pandora, "pandora")
+        with self.assertRaises(ValueError):
+            validate(pandora)
+        with self.assertRaises(ValueError):
+            validate(GOOD, "pandora")
+        with self.assertRaises(ValueError):
+            validate({**pandora, "SupportedProductTypes": ["iPhone18,3"]}, "pandora")
+
     def test_directory_and_ipsw(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

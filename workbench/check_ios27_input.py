@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the iOS 27.0 iPhone 11 input without extracting an IPSW."""
+"""Check a pinned iOS 27 iPhone 11 input without extracting an IPSW."""
 import argparse
 import plistlib
 import sys
@@ -8,16 +8,20 @@ from pathlib import Path
 
 BUILD = "24A437"
 PRODUCT = "iPhone12,1"
+BUILDS = {"popsicle": BUILD, "pandora": "24C69"}
 MAX_MANIFEST = 32 * 1024 * 1024
 
 
-def validate(manifest):
+def validate(manifest, board="popsicle"):
+    if board not in BUILDS:
+        raise ValueError(f"Unknown board {board}")
+    expected = BUILDS[board]
     if not isinstance(manifest, dict):
         raise ValueError("BuildManifest.plist is not a dictionary")
     build = manifest.get("ProductBuildVersion")
     products = manifest.get("SupportedProductTypes")
-    if build != BUILD or not isinstance(products, list) or PRODUCT not in products:
-        raise ValueError(f"Expected {BUILD} for {PRODUCT}; found build {build}, products {products}")
+    if build != expected or not isinstance(products, list) or PRODUCT not in products:
+        raise ValueError(f"Expected {expected} for {PRODUCT}; found build {build}, products {products}")
 
 
 def read_manifest(path):
@@ -37,13 +41,14 @@ def read_manifest(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="IPSW, unpacked directory or BuildManifest.plist")
+    parser.add_argument("--board", choices=BUILDS, default="popsicle", help="Pinned target profile")
     args = parser.parse_args()
     try:
-        validate(read_manifest(args.input))
+        validate(read_manifest(args.input), args.board)
     except (OSError, ValueError, TypeError, zipfile.BadZipFile, plistlib.InvalidFileException) as error:
         print(f"iOS input check failed: {error}", file=sys.stderr)
         return 1
-    print(f"iOS input matches {BUILD} / {PRODUCT}; build compatibility beyond the manifest is unverified")
+    print(f"iOS input matches {BUILDS[args.board]} / {PRODUCT}; build compatibility beyond the manifest is unverified")
     return 0
 
 
