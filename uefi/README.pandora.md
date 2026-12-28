@@ -30,3 +30,22 @@ profile are staging inputs. Mu-Silicium patches, its platform registration,
 BootShim and loader addresses still require integration and review. The
 existing full-build guard remains active for Pandora. No UEFI image has been
 built or tested on hardware by this tool.
+
+## Checking candidate memory ranges
+
+Use a local DTB and a readable Linux iomem capture to screen a candidate
+profile before staging. The checker reports static FDT reservations,
+overlapping non-System-RAM resources and System RAM coverage. It also
+counts unresolved dynamic FDT reservations.
+
+```sh
+python3 -B uefi/check_pandora_memory.py --profile /path/to/profile.json \
+  --dtb /path/to/pandora.dtb --iomem /path/to/iomem.txt
+python3 -B uefi/test_check_pandora_memory.py
+```
+
+Exit status 1 indicates a conflict or incomplete System RAM coverage.
+Status 2 indicates invalid or unreadable input. Status 0 only means the
+screen found no such conflict. Linux iomem is a runtime view and cannot
+establish a safe pre-boot UEFI memory map. The report always leaves
+`boot_safety_verified` false.

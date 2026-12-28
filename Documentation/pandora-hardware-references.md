@@ -178,3 +178,17 @@ python3 -B uefi/test_check_pandora_binaries.py
 
 The container and extracted binaries stay local. No firmware patches
 were applied and no UEFI build or phone boot was performed.
+
+## Memory range screening
+
+The inherited Pro Max payload candidate at 0xe0600000 with size
+0x04000000 overlaps a Linux iomem resource marked reserved at
+0xe0000000–0xfbffffff on the observed Pandora. Do not use that
+placement on the strength of the template. The inherited FD and stack
+ranges are covered by runtime System RAM and had no overlapping static
+resources in this capture. This does not establish pre-boot availability.
+The FDT also contains dynamic reservations whose addresses are unresolved
+by static inspection.
+
+The local checker and its usage are in `uefi/README.pandora.md`.
+No replacement addresses have been established.
