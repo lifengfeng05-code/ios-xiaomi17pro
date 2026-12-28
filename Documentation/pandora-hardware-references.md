@@ -159,3 +159,22 @@ selects it for the pk path. Existing defaults remain unchanged.
 The Pandora Wi-Fi feature is still disabled. Confirm the selected
 board data and calibration requirements before attempting radio use.
 The locally collected firmware is not in this repository.
+
+## Local UEFI container inspection
+
+The connected device provided a readable 5 MiB UEFI container. The
+upstream extractor unpacked its drivers locally without applying patches.
+Against the Pro Max template, all 58 referenced binary descriptor paths
+were present, their referenced files existed and their PE machine types
+were AArch64. This is a structural check only. Driver behavior, GUID
+compatibility, memory maps and UEFI boot remain unverified.
+
+To check a local extracted tree, run
+
+```sh
+python3 -B uefi/check_pandora_binaries.py /path/to/extracted-drivers
+python3 -B uefi/test_check_pandora_binaries.py
+```
+
+The container and extracted binaries stay local. No firmware patches
+were applied and no UEFI build or phone boot was performed.
